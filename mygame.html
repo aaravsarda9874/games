@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>KILL GAME Login</title>
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: radial-gradient(circle at center, #000 30%, #060b18 90%);
+    color: #0ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .container {
+    background: rgba(0,0,0,0.8);
+    padding: 25px;
+    border: 2px solid #0ff;
+    border-radius: 15px;
+    box-shadow: 0 0 25px #0ff;
+    width: 90%;
+    max-width: 350px;
+    text-align: center;
+  }
+
+  input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 6px;
+    outline: none;
+    font-size: 1em;
+  }
+
+  button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    background: #0ff;
+    border: none;
+    border-radius: 6px;
+    color: #000;
+    font-weight: 600;
+    font-size: 1em;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  button:hover {
+    background: #0cc;
+    box-shadow: 0 0 15px #0ff;
+  }
+
+  a {
+    color: #0ff;
+    cursor: pointer;
+    display: block;
+    margin-top: 10px;
+    font-size: 0.9em;
+  }
+
+  canvas {
+    position: absolute;
+    top:0; left:0;
+    width:100%;
+    height:100%;
+    background: linear-gradient(to top, #001, #013);
+  }
+
+  .logout {
+    position:absolute;
+    top:20px;
+    right:20px;
+    background:#0ff;
+    color:#000;
+    padding:8px 14px;
+    border:none;
+    border-radius:8px;
+    font-weight:600;
+    cursor:pointer;
+    z-index:100;
+  }
+
+  .message {
+    color: lime;
+    margin-top: 10px;
+    font-size: 0.9em;
+  }
+
+  h1 {
+    font-size: 2em;
+    text-shadow: 0 0 15px #0ff, 0 0 30px #00f;
+    margin-bottom: 10px;
+    color: #0ff;
+  }
+
+  /* Game selection */
+  .game-selection {
+    display: none;
+    width: 90%;
+    max-width: 500px;
+    height: auto;
+    text-align: center;
+    animation: fadeIn 1s ease;
+  }
+
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 15px;
+    margin-top: 30px;
+  }
+
+  .game-box {
+    border: 2px solid #0ff;
+    border-radius: 12px;
+    padding: 20px 10px;
+    cursor: pointer;
+    text-shadow: 0 0 10px #0ff;
+    box-shadow: 0 0 20px #0ff;
+    transition: all 0.3s ease;
+    font-size: 1em;
+  }
+
+  .game-box:hover {
+    background: rgba(0,255,255,0.2);
+    transform: scale(1.05);
+    box-shadow: 0 0 40px #0ff;
+  }
+
+  @keyframes fadeIn {
+    from {opacity:0;}
+    to {opacity:1;}
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.6em; }
+    .game-box { font-size: 0.9em; padding: 15px 8px; }
+    button, input { font-size: 0.9em; }
+    .logout { top:10px; right:10px; padding:6px 10px; font-size:0.8em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="authBox">
+  <h1>KILL GAME</h1>
+  <h2 id="title">Login</h2>
+  <div id="formArea">
+    <input type="email" id="email" placeholder="Email" required><br>
+    <input type="password" id="password" placeholder="Password" required><br>
+    <button onclick="login()">Login</button>
+    <a onclick="showRegister()">Create Account</a>
+    <a onclick="showReset()">Forgot Password?</a>
+  </div>
+  <div class="message" id="msg"></div>
+</div>
+
+<div class="game-selection" id="gameSelect">
+  <h1>Choose Your Game</h1>
+  <div class="game-grid">
+    <div class="game-box" onclick="launchGame('mario')">🏃 Mario Run</div>
+    <div class="game-box" onclick="launchGame('fall')">⚡ Falling Ball</div>
+    <div class="game-box" onclick="launchGame('space')">🚀 Space Shooter</div>
+    <div class="game-box" onclick="launchGame('dodge')">🧱 Dodge Blocks</div>
+    <div class="game-box" onclick="launchGame('jump')">🌈 Neon Jump</div>
+  </div>
+</div>
+
+<canvas id="gameCanvas" style="display:none;"></canvas>
+<button class="logout" style="display:none;" onclick="logout()">Logout</button>
+
+<script>
+let users = JSON.parse(localStorage.getItem('users') || '{}');
+let otpStore = {};
+let currentUser = null;
+
+function showMessage(txt, color='lime') {
+  const msg = document.getElementById("msg");
+  msg.textContent = txt;
+  msg.style.color = color;
+}
+
+function showRegister() {
+  document.getElementById("title").innerText = "Register";
+  document.getElementById("formArea").innerHTML = `
+    <input type="text" id="name" placeholder="Name" required><br>
+    <input type="email" id="email" placeholder="Email" required><br>
+    <input type="password" id="password" placeholder="Password" required><br>
+    <button onclick="register()">Register</button>
+    <a onclick="showLogin()">Back to Login</a>
+  `;
+  showMessage("");
+}
+
+function showLogin() {
+  document.getElementById("title").innerText = "Login";
+  document.getElementById("formArea").innerHTML = `
+    <input type="email" id="email" placeholder="Email" required><br>
+    <input type="password" id="password" placeholder="Password" required><br>
+    <button onclick="login()">Login</button>
+    <a onclick="showRegister()">Create Account</a>
+    <a onclick="showReset()">Forgot Password?</a>
+  `;
+  showMessage("");
+}
+
+function showReset() {
+  document.getElementById("title").innerText = "Reset Password";
+  document.getElementById("formArea").innerHTML = `
+    <input type="email" id="email" placeholder="Your registered email" required><br>
+    <button onclick="sendOTP()">Send OTP</button>
+    <a onclick="showLogin()">Back to Login</a>
+  `;
+  showMessage("");
+}
+
+function register() {
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const pass = document.getElementById("password").value.trim();
+  if (!name || !email || !pass) return showMessage("Please fill all fields","red");
+  if (users[email]) return showMessage("User already exists!","red");
+  users[email] = { name, email, password: pass };
+  localStorage.setItem('users', JSON.stringify(users));
+  showLogin();
+  showMessage("Registered successfully!","lime");
+}
+
+function login() {
+  const email = document.getElementById("email").value.trim();
+  const pass = document.getElementById("password").value.trim();
+  if (!users[email]) return showMessage("User not found!","red");
+  if (users[email].password !== pass) return showMessage("Incorrect password!","red");
+  currentUser = users[email];
+  localStorage.setItem('currentUser', email);
+  showGameSelection();
+}
+
+function sendOTP() {
+  const email = document.getElementById("email").value.trim();
+  if (!users[email]) return showMessage("Email not found!","red");
+  const otp = Math.floor(100000 + Math.random() * 900000);
+  otpStore[email] = otp;
+  showMessage(`OTP sent from "aaravsarda9874@gmail.com" (Simulated). OTP: ${otp}`,"lime");
+  document.getElementById("formArea").innerHTML = `
+    <input type="email" id="email" value="${email}" disabled><br>
+    <input type="text" id="otp" placeholder="Enter OTP" required><br>
+    <input type="password" id="newpass" placeholder="New Password" required><br>
+    <button onclick="verifyOTP()">Verify & Reset</button>
+    <a onclick="showLogin()">Back to Login</a>
+  `;
+}
+
+function verifyOTP() {
+  const email = document.getElementById("email").value;
+  const otp = document.getElementById("otp").value;
+  const newpass = document.getElementById("newpass").value;
+  if (otpStore[email] && otpStore[email] == otp) {
+    users[email].password = newpass;
+    localStorage.setItem('users', JSON.stringify(users));
+    showLogin();
+    showMessage("Password reset successful!","lime");
+  } else showMessage("Invalid OTP!","red");
+}
+
+function showGameSelection() {
+  document.getElementById("authBox").style.display = "none";
+  document.getElementById("gameSelect").style.display = "block";
+  document.querySelector(".logout").style.display = "block";
+}
+
+function logout() {
+  document.getElementById("gameCanvas").style.display = "none";
+  document.querySelector(".logout").style.display = "none";
+  document.getElementById("gameSelect").style.display = "none";
+  document.getElementById("authBox").style.display = "block";
+  showLogin();
+  showMessage("You have finished the game! Redirecting in 5s...","lime");
+  setTimeout(()=>location.reload(),5000);
+}
+
+// ---------- Games ----------
+function launchGame(type){
+  document.getElementById("gameSelect").style.display = "none";
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.style.display = "block";
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+
+  window.addEventListener('resize',()=>{
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+  });
+
+  if(type==="mario") startMario(ctx,canvas);
+  if(type==="fall") startFalling(ctx,canvas);
+  if(type==="space") startSpace(ctx,canvas);
+  if(type==="dodge") startDodge(ctx,canvas);
+  if(type==="jump") startNeonJump(ctx,canvas);
+}
+
+// ---------- Fixed Mario Run ----------
+function startMario(ctx,canvas){
+  let player={x:10,y:0,w:100,h:40,vy:0,grounded:false};
+  let gravity=1.2, speed=6, keys={};
+  let groundY = canvas.height - 80;
+  let obstacles = [];
+  let frame = 0;
+  let score = 0;
+
+  document.addEventListener("keydown",e=>keys[e.key]=true);
+  document.addEventListener("keyup",e=>keys[e.key]=false);
+
+  function createObstacle(){
+    obstacles.push({
+      x: canvas.width,
+      y: groundY - 40,
+      w: 40 + Math.random()*40,
+      h: 40,
+      color: "#0ff"
+    });
+  }
+
+  function loop(){
+    frame++;
+    ctx.fillStyle="#012";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // Player gravity
+    player.vy += gravity;
+    player.y += player.vy;
+    if(player.y + player.h >= groundY){
+      player.y = groundY - player.h;
+      player.vy = 0;
+      player.grounded = true;
+    }
+
+    // Move
+    if(keys["d"]||keys["ArrowRight"]) player.x += speed;
+    if(keys["a"]||keys["ArrowLeft"]) player.x -= speed;
+    player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+
+    // Jump
+    if((keys[" "]||keys["w"]) && player.grounded){
+      player.vy = -20;
+      player.grounded = false;
+    }
+
+    // Create obstacles
+    if(frame % 90 === 0) createObstacle();
+
+    // Move obstacles
+    for(let i=0;i<obstacles.length;i++){
+      obstacles[i].x -= 8;
+      if(obstacles[i].x + obstacles[i].w < 0) obstacles.splice(i,1);
+    }
+
+    // Collision detection
+    for(let o of obstacles){
+      if(player.x < o.x + o.w && player.x + player.w > o.x && player.y < o.y + o.h && player.y + player.h > o.y){
+        showGameOver();
+        return;
+      }
+    }
+
+    // Draw ground
+    ctx.fillStyle="#0ff4";
+    ctx.fillRect(0, groundY, canvas.width, 5);
+
+    // Draw player
+    ctx.fillStyle="#0ff";
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+
+    // Draw obstacles
+    for(let o of obstacles){
+      ctx.fillStyle=o.color;
+      ctx.fillRect(o.x, o.y, o.w, o.h);
+    }
+
+    // Score
+    score++;
+    ctx.fillStyle="#0f0";
+    ctx.font="20px Poppins";
+    ctx.fillText("Score: "+score,20,40);
+
+    requestAnimationFrame(loop);
+  }
+
+  function showGameOver(){
+    ctx.fillStyle="rgba(0,0,0,0.7)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle="#f00";
+    ctx.font="bold 40px Poppins";
+    ctx.fillText("GAME OVER", canvas.width/2 - 120, canvas.height/2);
+    ctx.fillStyle="#0f0";
+    ctx.font="20px Poppins";
+    ctx.fillText("Score: "+score, canvas.width/2 - 40, canvas.height/2 + 40);
+  }
+
+  loop();
+}
+
+// Other games remain same
+function startFalling(ctx,canvas){
+  let ball={x:canvas.width/2,y:100,r:20,vy:0},gravity=0.5;
+  function loop(){
+    ctx.fillStyle="#002";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ball.vy+=gravity;ball.y+=ball.vy;
+    if(ball.y+ball.r>canvas.height){ball.vy*=-0.9;ball.y=canvas.height-ball.r;}
+    ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle="#0ff";ctx.fill();
+    requestAnimationFrame(loop);
+  }loop();
+}
+
+function startSpace(ctx,canvas){
+  let ship={x:canvas.width/2,y:canvas.height-60,w:40,h:40},keys={},bullets=[],enemies=[];
+  document.addEventListener("keydown",e=>keys[e.key]=true);
+  document.addEventListener("keyup",e=>keys[e.key]=false);
+  setInterval(()=>{enemies.push({x:Math.random()*canvas.width,y:0,w:30,h:30})},600);
+  function loop(){
+    ctx.fillStyle="#001";ctx.fillRect(0,0,canvas.width,canvas.height);
+    if(keys["a"])ship.x-=8;if(keys["d"])ship.x+=8;
+    if(keys[" "])bullets.push({x:ship.x+18,y:ship.y});
+    bullets.forEach(b=>b.y-=10);
+    enemies.forEach(e=>e.y+=3);
+    ctx.fillStyle="#0ff";ctx.fillRect(ship.x,ship.y,ship.w,ship.h);
+    ctx.fillStyle="#f00";enemies.forEach(e=>ctx.fillRect(e.x,e.y,e.w,e.h));
+    ctx.fillStyle="#0f0";bullets.forEach(b=>ctx.fillRect(b.x,b.y,4,10));
+    requestAnimationFrame(loop);
+  }loop();
+}
+
+function startDodge(ctx,canvas){
+  let player={x:canvas.width/2,y:canvas.height-50,w:40,h:40},keys={},blocks=[];
+  document.addEventListener("keydown",e=>keys[e.key]=true);
+  document.addEventListener("keyup",e=>keys[e.key]=false);
+  setInterval(()=>blocks.push({x:Math.random()*canvas.width,y:0,w:30,h:30}),500);
+  function loop(){
+    ctx.fillStyle="#010";ctx.fillRect(0,0,canvas.width,canvas.height);
+    if(keys["a"])player.x-=6;if(keys["d"])player.x+=6;
+    ctx.fillStyle="#0ff";ctx.fillRect(player.x,player.y,player.w,player.h);
+    ctx.fillStyle="#f00";
+    blocks.forEach(b=>{b.y+=5;ctx.fillRect(b.x,b.y,b.w,b.h);});
+    requestAnimationFrame(loop);
+  }loop();
+}
+
+function startNeonJump(ctx,canvas){
+  let y=canvas.height-50,vy=0,gravity=1;
+  function loop(){
+    ctx.fillStyle="#020";ctx.fillRect(0,0,canvas.width,canvas.height);
+    vy+=gravity;y+=vy;if(y>canvas.height-50){vy=-20;}
+    ctx.fillStyle="#0ff";ctx.fillRect(canvas.width/2-20,y,40,40);
+    requestAnimationFrame(loop);
+  }loop();
+}
+</script>
+</body>
+</html>
